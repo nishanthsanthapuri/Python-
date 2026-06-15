@@ -1,0 +1,262 @@
+## Housing Case Study
+Problem Statement:
+
+Consider a real estate company that has a dataset containing the prices of properties in the Delhi region. It wishes to use the data to optimise the sale prices of the properties based on important factors such as area, bedrooms, parking, etc.
+
+Essentially, the company wants —
+
+To identify the variables affecting house prices, e.g. area, number of rooms, bathrooms, etc.
+
+To create a linear model that quantitatively relates house prices with variables such as number of rooms, area, number of bathrooms, etc.
+
+To know the accuracy of the model, i.e. how well these variables can predict house prices.
+
+#1 Import the dataset (Housing.csv) and look at the top five rows
+import pandas as pd
+df = pd.read_csv('Housing.csv')
+df.head()
+
+#2 Check the shape of the DataFrame (rows, columns)
+
+print("Shape of the DataFrame : " , df.shape)
+
+#3 Look at the data types of the columns
+
+print("Data types of the df : " ,df.dtypes)
+
+#4 Check for missing  values if any, replace with appropriate values
+
+print("Missing values : ", df.isnull().sum())
+
+#5 Prepare  X (independent variables) and y (dependent variable)
+
+x = df.drop(columns="price")
+y = df["price"]
+
+
+
+#6 Visualise the relationship between the independent variables and the depenedent variable using scatterplots
+
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+cols = x.select_dtypes(include="number").columns
+
+fig, axes = plt.subplots(3,2,figsize=(10,10))
+axes = axes.flatten()
+
+for i,col in enumerate(cols):
+    cur_axis = axes[i]
+    sns.scatterplot(x=df[col],y=y,ax = cur_axis)
+    cur_axis.set_xlabel(col)
+    cur_axis.set_ylabel("price")
+    cur_axis.set_title(f"Price Vs {col}")
+
+plt.delaxes(axes[-1]) # deletes the specified axis 
+plt.tight_layout()  
+plt.show()
+
+
+
+#7 Encoding categorical data in X
+
+
+from sklearn.preprocessing import LabelEncoder
+
+cols = x.select_dtypes(include="object").columns
+for col in cols : 
+    le = LabelEncoder()
+    x[col] = le.fit_transform(x[col])
+
+x.head()
+
+
+#8  Avoiding the Dummy Variable Trap
+
+
+# pd.get_dummies(df[col], drop_first=True)
+
+#9 Apply feature scaling on numerical variables
+
+
+from sklearn.preprocessing import StandardScaler
+
+cols = df.select_dtypes(include="number").columns.to_list()
+cols.remove("price")
+
+scaler = StandardScaler()
+x[cols] = scaler.fit_transform(x[cols])
+
+x.head()
+
+
+#10 Split Data into Training and Testing Sets (70%-Train 30%-Test) - X_train, y_train, X_test, y_test
+
+
+from sklearn.model_selection import train_test_split
+
+x_train, x_test, y_train, y_test = train_test_split(x,y,test_size=0.3,random_state=42)
+
+x_train.shape , x_test.shape, y_train.shape, y_test.shape
+
+#11 Fitting Multiple Linear Regression to the Training
+
+
+from sklearn.linear_model import LinearRegression
+
+# Create an instance of the LinearRegression model.
+model = LinearRegression()
+
+# Fit the model on the training data (X_train and y_train)
+model.fit(x_train, y_train)
+
+# Output the model's intercept and coefficients
+print("Intercept:", model.intercept_)
+print("Coefficients:", model.coef_)
+
+
+#12 Predict on the train set and calculate the error = y_pred - y_train
+
+y_pred_tr = model.predict(x_train)
+
+error_tr = y_pred_tr - y_train
+
+error_tr[:5]
+
+#13  Residual plot - plot y_pred in x axis and errors in y axis
+
+plt.figure(figsize=(8,6))
+sns.scatterplot(x=y_pred_tr, y = error_tr )
+plt.axhline(y=0, color='red', linestyle='dashed')  # Reference line at y = 0
+plt.xlabel("Predicted Values (y_pred)")
+plt.ylabel("Residuals (Errors)")
+plt.title("Residual Plot - Test")
+plt.title("Residual plot for train data")
+plt.show()
+
+#14  Predic on the test set
+
+y_pred_te = model.predict(x_test)
+
+error_te = y_pred_te - y_test
+
+error_te[:5]
+
+#15 Residual plot - plot y_pred in x axis and errors in y axis
+
+
+# Plot residual plot
+plt.figure(figsize=(8, 6))
+sns.scatterplot(x=y_pred_te, y=error_te)
+plt.axhline(y=0, color='red', linestyle='dashed')  # Reference line at y = 0
+plt.xlabel("Predicted Values (y_pred)")
+plt.ylabel("Residuals (Errors)")
+plt.title("Residual Plot - Test")
+plt.show()
+
+#16 Print Mean Squared Error and R Squared Value
+
+
+from sklearn.metrics import mean_squared_error, r2_score
+
+mse = mean_squared_error(y_test,y_pred_te)
+r2 = r2_score(y_test,y_pred_te)
+
+# Print the results
+print(f"Mean Squared Error (MSE): {mse:.2f}")
+print(f"R-Squared (R²) Value: {r2:.4f}")
+
+
+# Manual calculation
+
+#  mse = sum of (yact - ypred)^2 / n
+import numpy as np
+
+n = y_test.shape[0]
+mse_man = np.sum((y_test - y_pred_te)**2) / n
+
+mse_man
+
+# r2 = 1 - ss_res / ss_tot
+
+# ss_res = sum(yact - ypred)^2
+# ss_tot = sum(yact - ymean)^2
+
+ss_res = np.sum((y_test - y_pred_te)**2)
+ss_tot = np.sum((y_test - np.mean(y_test))**2)
+
+r2_man = 1 - ss_res / ss_tot
+
+r2_man
+
+#17 Check  Adjusted R Squared Value(by selecting different no of input variables insted of all)
+
+
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score
+import pandas as pd
+
+def adj_r2(r2,n,k) :
+    return 1 - ((1 - r2) * (n - 1)) / (n - k - 1)
+
+cols = x.columns.to_list()
+
+feats = [cols[:3],
+         cols[:4],
+         cols[:5],
+         cols
+        ]
+
+result = []
+
+for feat in feats : 
+    x_sub = x[feat]
+    x_train, x_test, y_train, y_test = train_test_split(x_sub,y,test_size=0.2,random_state=42)
+    model = LinearRegression()
+    model.fit(x_train,y_train)
+    y_pred = model.predict(x_test)
+    r2 = r2_score(y_test,y_pred)
+    n = x_test.shape[0]
+    k = x_test.shape[1]
+    adj = adj_r2(r2,n,k)
+    result.append({"Features" : feat, "R2 score" : r2 , "Adj R2 score" : adj})
+
+result_df = pd.DataFrame(result) # for readability 
+print(result_df)
+
+Normal Equation Implementation :
+
+Just for the sake of understanding some internal implementation details of Linear Regression.
+Note: The actual implementation uses Gradient Descent.
+
+#manual regression model
+
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error, r2_score
+
+x_train, x_test, y_train, y_test = train_test_split(x,y,test_size=0.3,random_state=42)
+
+
+#  concatenate with 1s for intercept 
+x_b = np.c_[np.ones((x_train.shape[0],1)), x_train]
+
+#  theta = [ [ (x^T . x) ^(-1) ] . x^T ] . y
+theta = np.linalg.inv(x_b.T @ x_b) @ x_b.T @ y_train
+
+
+# y_cap = xtest_w * theta
+def predict(x_test):
+    x_test = np.c_[np.ones((x_test.shape[0],1)) , x_test]
+    return x_test @ theta
+
+y_pred = predict(x_test)
+
+mse = mean_squared_error(y_test,y_pred)
+r2 = r2_score(y_test,y_pred)
+
+# Print the results
+print(f"Mean Squared Error (MSE)  : {mse:.2f}")
+print(f"R-Squared (R²) Value: {r2:.4f}")

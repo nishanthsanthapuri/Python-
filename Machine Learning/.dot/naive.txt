@@ -1,0 +1,129 @@
+# 1. import required libraries
+
+import pandas as pd
+import numpy as np
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.naive_bayes import BernoulliNB,MultinomialNB
+from sklearn.metrics import accuracy_score,classification_report
+
+#3. load 20 news group train subset
+
+train_df = pd.read_csv("nlp_train.csv")
+train_df.head()
+
+# 4. load 20 news group test subset
+
+test_df = pd.read_csv("nlp_test.csv")
+
+test_df.head()
+
+
+
+# 5. Print all target labels
+
+print("Target labels train df: ", train_df["category"].unique())
+print("\n\nTarget labels test df: ", test_df["category"].unique())
+
+#  6. Prepare subset of subset categories alt.athesim, comp.graphics and sci.space
+
+cats = ["alt.atheism", "comp.graphics", "sci.space"]
+train_sub = train_df[train_df["category"].isin(cats)]
+test_sub = test_df[test_df["category"].isin(cats)]
+
+train_sub.head() , test_sub.head()
+
+# 7, 8 Load train subset with the above three categories
+
+train_df = train_sub
+
+test_df = test_sub
+
+train_df.isnull().sum()
+
+#  drop the the missing value rows
+
+train_df.dropna(subset=["text"],inplace=True)
+
+train_df.head()
+
+train_df.isnull().sum()
+
+# 9. Print new training set target labels
+
+print("Target labels new train df: ", train_df["category"].unique())
+
+# 10. print news training data of 5th article
+
+print("5th article : \n" , train_df["text"].iloc[4])
+
+print("5th article : " , train_df.iloc[4,0])
+
+# 11 . Print shape of data and targets
+
+print("Shape of train : ",train_df.shape)
+print("Shape of test df : ",test_df.shape)
+
+# 13. By using count vectorizor train data into numerical format considering
+
+cv = CountVectorizer()
+
+x_train = cv.fit_transform(train_df["text"])
+y_train = train_df["category"]
+
+print(x_train)
+
+# 14. Use bernoulinb for training
+
+model = BernoulliNB()
+model.fit(x_train,y_train)
+
+test_df.isnull().sum()
+
+test_df.dropna(inplace=True)
+
+test_df.isnull().sum()
+
+
+#15. By using countvectorizer convert test data into numeric format considering only
+
+x_test = cv.transform(test_df["text"])
+y_test = test_df["category"]
+
+#16. Predic target label for testing set
+
+y_pred = model.predict(x_test)
+print(y_pred[:5])
+
+# 17. Find accuracy score on test set
+
+accuracy = accuracy_score(y_test,y_pred)
+print(f"Test set accuracy : {accuracy:.2f}")
+
+
+#  18. Use Tfidvectorizer instead of count vectorizer , 
+
+tfv = TfidfVectorizer()
+
+x_tr = tfv.fit_transform(train_df["text"])
+y_tr = train_df["category"]
+
+x_te = tfv.transform(test_df["text"])
+y_te = test_df["category"]
+
+# 18 b) and use multinomial nb
+
+multi = MultinomialNB()
+multi.fit(x_tr,y_tr)
+
+# 18 c) and use predict the x_test
+
+y_predict = multi.predict(x_te)
+
+y_predict[:5]
+
+# 19. Find test accuary for multinomial nb
+
+
+ac = accuracy_score(y_te,y_predict)
+
+print(f"Accuaracy of multinomial model : {ac:.2f}")

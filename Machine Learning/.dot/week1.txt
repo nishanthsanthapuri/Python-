@@ -1,0 +1,128 @@
+#summary of transactions ddata set
+import pandas as pd
+import numpy as np
+df=pd.read_csv('transactions.csv')
+df.describe()
+
+#number of attributes or columns
+print("attribues",df.shape[1])
+
+#number of records or rows
+print("records:",df.shape[0])
+#print("records:",len(df.index)
+
+#get row names
+print(df.index.tolist())
+
+#get column names
+print(df.columns.tolist())
+
+#View top 10 Records
+print(df.head(10))
+
+df.rename(columns={"Quantity":"Quant"},inplace=True)
+df
+
+df.rename(columns={"ProductID":"PID","UserID":"UID"},inplace=True)
+df
+
+#9. Order the rows of transactions by TransactionId descending, if ascending then ascending=True
+df_sorted=df.sort_values(by=["TransactionID"],ascending=False)
+df_sorted
+
+#10. Order the rows of transactions by Quantity ascending, TransactionDate descending
+df_sort=df.sort_values(by=["Quant","TransactionID"],ascending=[True,False])
+df_sort
+
+#11. Set the column order of Transactions as ProductID, Quantity, TransacionDate, TransactionID, UserID
+#df[["PID","Quant","TransactionDate","TransactionID","UID"]]
+cols=["PID","Quant","TransactionDate","TransactionID","UID"]
+df[cols]
+
+#12Make UserID the first column of transactions
+df[["UID"]+[col for col in df.columns if col!="UID"]]
+
+#13. Extracting arrays from a Data Frame. Get the 2nd column
+df.iloc[:,1] # : used for rows and ,1 used to get 2nd column
+
+#14. Get the ProductID Array
+print(df["PID"].tolist())
+pidarr=np.array(df["PID"])
+print(pidarr)
+            
+
+#15. Get the ProductId array using the following variable
+df["ProductID"].to_list()
+
+#16.Row subsetting, subset rows 1,3 and 6
+df.iloc[[1,3,6]]
+
+#17 Subset the first three rows
+df.iloc[:3]
+
+#18 subset last 2 rows
+df.iloc[-2:]
+
+#19 subset excluding first three rows
+df.iloc[3:]
+
+#20 subset rows where quantity >1
+df[df["Quantity"]>1]
+
+#21 subset rows where uid =2
+df[df['UserID']==2]
+
+#22 subset rows where uid=2,quantity>1
+df[(df['Quantity']>1) & (df['UserID']==2)]
+
+#23 Subset rows where Quantity + UserID is >3
+df[(df['Quantity']+df['UserID'])>3]
+
+#26. Subset rows where an external array, foo, is True
+foo=df[[True,False,False,False,True,False,False,True,False,True]]
+foo
+
+#27 subset external array where array , baris positive
+bar=np.array([-1,-1,-3,2,-4,-5,-6,8,0,7])
+subset_bar=df[bar>0]
+subset_bar
+
+# 8. Subset rows where foo is TRUE or bar is negative
+foo=np.array([True,False,False,False,True,False,False,True,False,True])
+bar=np.array([-1,-1,-3,2,-4,-5,-6,8,0,7])
+subset_arr=df[(foo)|(bar<0)]
+subset_arr
+
+ # Subset the rows where foo is not TRUE and bar is not negative
+foo=np.array([True,False,False,False,True,False,False,True,False,True])
+bar=np.array([-1,-1,-3,2,-4,-5,-6,8,0,7])
+subset=df[~(foo) & bar>=0]
+subset
+
+#subset by column 1 and 3
+df.iloc[:,0:2]
+
+# Subset by columns TransactionID and TransactionDate
+subset=df.loc[:,"TransactionID":"TransactionDate"]
+subset
+
+
+# 32. Subset by columns TransactionID and TransactionDate with logical operator
+df.iloc[:,(df.columns=="TransactionID")|(df.columns=="TransactionDate")]
+
+# 33. Subset columns by a variable list of column names
+columns_variablle=["TransactionID","TransactionDate"]
+df.loc[:,"TransactionID":"TransactionDate"]
+
+
+
+# . Subset columns excluding a variable list of column names
+variable=["TransactionID","TransactionDate"]
+exclude=df.loc[:,[i for i in df.columns if i not in variable]]
+exclude
+
+# 36. Convert the TransactionDate column to type Date
+df["TransactionDate"]=pd.to_datetime(df["TransactionDate"])
+df.dtypes
+
+#37

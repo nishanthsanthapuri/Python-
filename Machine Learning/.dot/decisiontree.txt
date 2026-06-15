@@ -1,0 +1,285 @@
+## Decision Tree
+
+## Tiatnic Survival Dataset
+
+#Import the Necessary Libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+from sklearn.preprocessing import LabelEncoder
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.tree import plot_tree
+from sklearn.metrics import accuracy_score, f1_score, confusion_matrix, classification_report, precision_score, recall_score
+
+#Load the data sets- train and test 
+
+df = pd.read_csv("train.csv")
+
+#Look at top values of train data 
+
+df.head()
+
+#Print the column names of train data
+
+print("Column names of data : " , df.columns.to_list())
+
+#Print the dimension of train and test data
+
+print(f"Dimension of data : {df.shape} ")
+
+#Print the number of missing values in each column of train and test data
+
+df.isnull().sum()
+
+## Data Visualization
+
+    countplot() → Directly counts occurrences of categories (X: category, Y: count).
+    barplot() → Requires manual aggregation (X: category, Y: any numerical value like count, mean, sum, etc.).
+
+Use countplot() for quick counts, barplot() for more control.
+
+#Barchart of Survived, Pclass, Sex, Embarked
+
+cols = ["Survived", "Pclass", "Sex", "Embarked"]
+
+fig, axes = plt.subplots(2, 2, figsize=(8,8))
+axes = axes.flatten()
+
+for i,col in enumerate(cols):
+    cur_ax = axes[i]
+    sns.countplot(data=df,x=col, ax=cur_ax)
+    cur_ax.set_title(f"Bar plot of {col}")
+
+plt.tight_layout()
+plt.show()
+    
+
+# using same bar plot instead of count plot
+
+fig, axes = plt.subplots(2,2,figsize=(8,8))
+axes = axes.flatten()
+
+for i,col in enumerate(cols):
+    cur_ax = axes[i]
+    new_count_df = df[col].value_counts().reset_index()
+    sns.barplot(data=new_count_df,x=col,y="count",ax = cur_ax)
+    cur_ax.set_title(f"Bar plot of {col}")
+
+plt.tight_layout()
+plt.show()
+    
+
+#Histogram of Age, Parch, Fare
+
+
+cols = ["Age", "Parch", "Fare"]
+
+fig, axes = plt.subplots(2,2,figsize=(8,8))
+axes = axes.flatten()
+
+for i, col in enumerate(cols):
+    cur_ax = axes[i]
+    sns.histplot(df[col],kde=True,ax = cur_ax)
+    cur_ax.set_title(f"Histogram of {col}")
+
+plt.delaxes(axes[-1])
+plt.tight_layout()
+plt.show()
+
+#Plot histogram of age for survived and did not survived class
+
+sns.histplot(data=df,x="Age",kde=True,palette="Set1",hue="Survived")
+plt.tight_layout()
+plt.show()
+
+#Count class and gender wise survival rate - plot with appropriate chart
+
+plt.figure(figsize=(8,5))
+sns.barplot(data=df,x="Pclass",y="Survived",hue="Sex")
+plt.show()
+
+#Age wise Distribution of Male and Female passengers
+
+
+# one way using: KDE plot
+
+sns.kdeplot(data=df,x="Age",hue="Sex",shade=True,palette="Set2",common_norm=False)
+plt.title("Age-wise Distribution of Male and Female Passengers")
+plt.show()
+
+#Age wise Distribution of Male and Female passengers
+
+
+
+# another way using : Histogram plot
+
+
+sns.histplot(data=df,x="Age",hue="Sex",palette="Set3")
+plt.title("Age-wise Distribution of Male and Female Passengers")
+plt.show()
+
+
+#Histogram of Age of the given data set(sample)
+
+plt.figure(figsize=(8,5))
+sns.histplot(data=df,x="Age",kde=True,color="orange")
+plt.title("Histogram of Age")
+plt.show()
+
+## Handling Missing Values
+
+df.isnull().sum()
+
+#Replace the msiing values in Embarked column by 'S'
+
+df["Embarked"].fillna("S",inplace=True)
+
+
+df.head()
+
+#Impute the missing values in Fare column with median value
+
+
+df["Fare"].fillna(df["Fare"].median(),inplace=True)
+
+df.isnull().sum()
+
+#Impute the Age column. It has too many missing values but it may be important. 
+#We fill the missing values with numbers randomly drawn from distribution
+#that has same mean and standard deviation as non missing Age data
+
+mean_age = df["Age"].mean()
+std_age = df["Age"].std()
+
+print(mean_age, std_age)
+
+# x is the each value in Age col
+def fill_missing(x):
+    if pd.isnull(x):
+        # at generates random numbers drawn from a normal (Gaussian) distribution 
+        return np.random.normal(mean_age,std_age)
+    return x
+
+df["Age"] = df["Age"].apply(fill_missing)
+
+mean_age = df["Age"].mean()
+std_age = df["Age"].std()
+
+print(mean_age, std_age)
+
+
+## Feature Engineering - Creating new features
+
+# Create and add a new feature FamilySize as a combination of SibSp and Parch
+#FamilySize = Parch + SibSp + 1
+
+df["FamilySize"] = df["Parch"] + df["SibSp"] + 1
+
+df.head()
+
+# Create new feature IsAlone from FamilySize
+#If FamilySize == 1 then IsAlone = True else IsAlone = False
+
+df["IsAlone"] = df["FamilySize"] == 1
+
+df.head()
+
+## Create a new attribute Has_cabin using the attribue Cabin. 
+
+
+
+#if Cabin == NaN the Has_cabin = False else Has_cabin = True
+
+df["Has_cabin"] = df["Cabin"].notna()
+
+df.head()
+
+df.info()
+
+
+#Drop the columns which may not be useful in prediction of survival
+#Drop PassengerId, Name, Ticket, and Cabin
+
+df.drop(columns=["Name", "PassengerId","Ticket","Cabin"],inplace=True)
+
+df.head()
+
+## Model Building
+
+#Prepare X and y
+
+x = df.drop(columns="Survived")
+y = df["Survived"]
+
+x.head(), y.head()
+
+# Label encoding of categorical features
+
+cat_cols = df.select_dtypes(include="object").columns
+
+for col in cat_cols:
+    encoder = LabelEncoder()
+    x[col] = encoder.fit_transform(df[col])
+
+# concat df_categorical with original df
+
+
+#Do a pairplot of all features
+
+
+sns.pairplot(df,corner=True,hue="Survived")
+plt.show()
+
+# Splitting the data into train and validation set - 90% train 10% validation
+#X_train, X_test, y_train, y_validation
+
+x_train, x_test, y_train, y_test = train_test_split(x,y,test_size=0.1,random_state=42)
+
+x_train.shape, x_test.shape
+
+x.head()
+
+# Create the model
+# Fitting the decision tree with default hyperparameters
+# Importing decision tree classifier from sklearn library
+
+model = DecisionTreeClassifier()
+model.fit(x_train,y_train)
+
+#Print the tree
+
+# Importing required packages for visualization
+
+plt.figure(figsize=(20,14))
+plot_tree(model,feature_names=x.columns,class_names=["Not Survived","Survived"],filled=True)
+plt.show()
+
+# plotting tree with max_depth=3
+
+plt.figure(figsize=(24,12))
+plot_tree(model,feature_names=x.columns,class_names=["Not Survived", "Survived"],filled=True,max_depth=3)
+plt.show()
+
+# Check the evaluation metrics of our default model on validation set - Confusion Matrix, Accuracy, Precision, Recall, F1 score
+
+# Importing classification report and confusion matrix from sklearn metrics
+
+# Making predictions
+
+# Printing classification report
+
+y_pred = model.predict(x_test)
+
+
+print(f"Precision score : {precision_score(y_test,y_pred):.2f}")
+print(f"Recall score: {recall_score(y_test,y_pred):.2f}")
+print(f"F1 score :  {f1_score(y_test,y_pred):.2f}")
+print("\nClassification Report : \n",classification_report(y_test,y_pred) )
+
+
+# Printing confusion matrix and accuracy
+
+print("Cofusion matrix : \n",confusion_matrix(y_test,y_pred))
+print(f"\nAccuracy score : {accuracy_score(y_test,y_pred):.2f}")

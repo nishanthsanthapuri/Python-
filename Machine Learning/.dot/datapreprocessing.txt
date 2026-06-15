@@ -1,0 +1,346 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+from sklearn.preprocessing import LabelEncoder
+
+
+df = pd.read_csv("Car_sales.csv")
+
+
+#Read top five values
+
+df.head()
+
+# Print dataframe info_data types of each column
+
+df.info()
+
+# Print number of rows and columns
+
+rows, cols = df.shape
+print(f"Number of rows and columns: {rows} x {cols}")
+
+# Drop duplicate rows_if any
+
+df_cleaned = df.drop_duplicates()
+df_cleaned
+
+# Print number of rows and columns after dropping duplicates
+
+row_drop, col_drop = df_cleaned.shape
+print(f"Number of rows after dropping duplicates: {row_drop}")
+
+# 6. Print summary statistics for numerical variables
+
+df.describe()
+
+# Print number of missing values in each column
+
+df.isnull().sum()
+
+# Drop the column with most missing values
+
+
+
+
+column_drop = df.isnull().sum().idxmax()
+
+#  Note : if there is no most missing values all same the first column in the order is droped
+
+print("Before drop df info \n")
+df.info()
+
+
+df_dropcol = df.drop(columns=[column_drop])
+print("\nAfter drop df info \n")
+df_dropcol.info()
+
+
+# Drop the rows with categorical missing values
+
+
+categorical_cols = df.select_dtypes(include='object').columns
+categorical_cols
+df_cat_miss = df.dropna(axis=0,subset=categorical_cols, how='any')
+# axis specifes drop col or row, row --> 0, col --> 1, default ---> 0
+# how specifes drop all or any missing values, default ---> any
+#subset specifies the columns where to check the missing values
+
+df_cat_miss
+
+# 10. Import the rows with numerical missing values
+
+
+# Identify numerical columns (dtype == int64 or float64)
+numerical_cols = df.select_dtypes(include=['number']).columns
+
+# Select rows where any numerical column has missing values
+df_missing_numerical = df[df[numerical_cols].isnull().any(axis=1)]
+
+# Display the filtered DataFrame
+print("\nRows with Missing Numerical Values:")
+print(df_missing_numerical)
+
+# 11. Sort the data w.r.t price_find the details of the most and the least expensive cars
+
+
+# Drop rows where 'Price' is missing
+df = df.dropna(subset=['Price in thousands'])
+
+# convert price from object type to numeric
+
+df['Price in thousands'] = pd.to_numeric(df['Price in thousands'],errors='coerce')
+
+df_sort_price = df.sort_values(by='Price in thousands')
+
+least_expensive_car = df_sort_price.iloc[0]
+most_expensive_car = df_sort_price.iloc[-1]
+
+print("Least expensive care details : \n\n", least_expensive_car)
+print("\n\nMost expensive car details : \n\n",most_expensive_car)
+
+
+
+
+# 12. Write a function to find min and max values of any column
+
+def find_min_max_val_col(df,column):
+    return df[column].min(), df[column].max()
+
+# Example usage:
+
+min_sales, max_sales = find_min_max_val_col(df,"Sales in thousands")
+print(f"Min, max values of sales in thousands col : {min_sales,max_sales} ")
+
+# Call the above function to find min max of horse power, length, fuel efficiency
+
+# Convert multiple columns to numeric using apply
+df[['Horsepower', 'Length', 'Fuel efficiency']] = df[['Horsepower', 'Length', 'Fuel efficiency']].apply(pd.to_numeric, errors='coerce')
+
+min_hp, max_hp = find_min_max_val_col(df,"Horsepower")
+min_len, max_len = find_min_max_val_col(df,"Length")
+min_fuel, max_fuel = find_min_max_val_col(df,"Fuel efficiency")
+
+print(f"Min, max values of horsepower col : {min_hp,max_hp} ")
+print(f"Min, max values of len col : {min_len,max_len} ")
+print(f"Min, max values of fuel efficiency col : {min_fuel,max_fuel} ")
+
+
+
+# 14. Plot histogram of continuous numerical variable : price,sales,hoursepower,fuelefficiency
+
+
+
+# Select only numerical columns
+num_cols = df.select_dtypes(include=['number']).columns
+df_num_cols = df[num_cols].dropna()
+
+# Create a 2x2 grid of subplots
+fig, axes = plt.subplots(2, 2, figsize=(14, 8))
+
+
+axes = axes.flatten()  # Flatten to 1D array for easy indexing
+
+# Loop through numerical columns and plot histograms
+for i, col in enumerate(num_cols):
+
+    sns.histplot(df_num_cols[col], kde=True, ax=axes[i])
+
+    axes[i].set_title(f"Histogram of {col.capitalize()}")
+    axes[i].set_xlabel(col.capitalize())
+    axes[i].set_ylabel("Frequency")
+
+plt.tight_layout()
+plt.show()
+
+
+
+# Probability density distribution of continuous numerical variable-length
+
+
+df_len = df['Length'].dropna()
+plt.figure(figsize=(8, 5))
+sns.kdeplot(df_len, fill=True, color="blue",alpha=0.5,
+label="KDE")
+
+ # Customize plot
+plt.title("Probability Density Distribution of Length")
+plt.xlabel("Length")
+plt.ylabel("Density")
+plt.grid()
+plt.legend()
+
+# Show plot
+plt.show()
+
+# Count by category –group by manufacture
+
+df.groupby("Manufacturer").size().reset_index(name="count")
+
+# actully size() returns a series, so reset_index converts to dataframe
+
+# 17. Select all numerical variables
+
+
+num_cols = df.select_dtypes(include=['number']).columns
+df_num = df[num_cols]  # Extract numerical columns into a new DataFrame
+print(df_num.head())  # Display the first few rows
+
+
+# Print correlation coefficient value of price and sales
+
+df_corr = df[["Price in thousands" , "Sales in thousands"]].dropna()
+
+correlation  = df_corr["Price in thousands"].corr(df["Sales in thousands"])
+
+print("Correlation coeff of price and sales : ", correlation)
+
+
+
+# Plot correlation of price and sales using scatterplot
+
+df.columns = df.columns.str.lower()
+
+price_col = next((col for col in df.columns if "price" in col),None)
+sales_col = next((col for col in df.columns if "sales" in col),None)
+
+if price_col and sales_col : 
+    plt.figure(figsize=(8,5))
+    df_plot = df[[price_col,sales_col]].dropna()
+    sns.scatterplot(x=df_plot[price_col], y=df_plot[sales_col])
+    plt.title('Price vs Sales')
+    plt.xlabel(price_col.capitalize())
+    plt.ylabel(sales_col.capitalize())
+    plt.show()
+else :
+    print("No columns with 'price' or 'sales' found in the dataframe")
+
+
+
+# Pair plot 
+
+
+
+
+num_cols = df.select_dtypes(include='number').columns
+
+# Drop missing values in numerical columns
+df_pair = df[num_cols].dropna()
+
+
+
+# Create pair plot
+sns.pairplot(df_pair)
+
+# Show the plot
+plt.show()
+
+
+# 21. Boxplot of sales of different manufacturer
+
+
+plt.figure(figsize=(10,5))
+sns.boxplot(x='manufacturer', y='sales in thousands', data=df)
+plt.xticks(rotation=45)
+plt.show()
+
+# Boxplot of other numerical variables w.r.t manufacture
+
+
+# Select numerical columns
+num_cols = df.select_dtypes(include="number").columns
+
+# Exclude 'Sales in Thousands' column (Fixing spelling mistake)
+num_cols = [col for col in num_cols if "sales in thousands" not in col.lower()]
+
+# Create subplots (Adjust number of rows dynamically)
+fig, axes = plt.subplots(2, 2, figsize=(14, 8))  # 2x2 grid
+
+# Flatten axes array for easier indexing
+axes = axes.flatten()
+
+# Loop through numerical columns and plot boxplots
+for i, col in enumerate(num_cols):
+    sns.boxplot(x="manufacturer", y=col, data=df, ax=axes[i])
+    axes[i].set_title(f"Boxplot of {col} w.r.t Manufacturer")
+    axes[i].set_xticklabels(axes[i].get_xticklabels(), rotation=45)  # Rotate labels
+
+plt.tight_layout()
+plt.show()    
+
+
+
+# 23. Divide the data into input and output y=sales in thousand, x=all other variables
+
+x = df.drop(columns=["sales in thousands"])
+y = df["sales in thousands"]
+
+# Convert 'latest launch' to datetime
+df['latest launch'] = pd.to_datetime(df['latest launch'], format='%d-%b-%y', errors='coerce')
+
+
+# Specify categorical columns to keep as object
+categorical_cols = ['model', 'manufacturer', 'vehicle type']
+
+# Convert all other columns to numeric (except the specified categorical ones)
+for col in df.columns:
+    if col not in categorical_cols + ['latest launch']:  # Exclude categorical & date columns
+        df[col] = pd.to_numeric(df[col], errors='coerce')  # Convert to number, handle errors
+
+# Verify new data types
+print(df.dtypes)
+
+# 24. Encode other categorical variables using label encoder
+
+
+cat_cols = x.select_dtypes(include='object').columns
+
+
+encoder = LabelEncoder()
+
+for col in cat_cols :
+    x[col] = encoder.fit_transform(x[col])    
+
+
+
+# 25. Encode categorical variable vehicle type using one-hot encoder
+
+df = pd.get_dummies(df, columns=['vehicle type'],
+prefix='vehicle', drop_first=True)
+
+df
+
+# 26.Split the data set into train and test set 70% train set 10% test set
+
+from sklearn.model_selection import train_test_split
+
+x_train, x_test, y_train, y_test = train_test_split(x,y,train_size=0.7,random_state=42)
+
+
+# 27. Apply feature scaling on numerical variables
+
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+
+# Select numerical columns
+num_cols = df.select_dtypes(include=['number']).columns
+
+# Drop missing values (or use imputation)
+df_cleaned = df.dropna(subset=num_cols)
+
+# Initialize scalers
+minmax_scaler = MinMaxScaler()  # Normalization (0 to 1)
+standard_scaler = StandardScaler()  # Standardization (mean=0, std=1)
+
+# Apply Min-Max Scaling (Normalization)
+df_minmax = df_cleaned.copy()
+df_minmax[num_cols] = minmax_scaler.fit_transform(df_minmax[num_cols])
+
+# Apply Standardization (Z-score Scaling)
+df_standardized = df_cleaned.copy()
+df_standardized[num_cols] = standard_scaler.fit_transform(df_standardized[num_cols])
+
+# Display first few rows after scaling
+print("Min-Max Scaled Data:\n", df_minmax.head())
+print("\nStandardized Data:\n", df_standardized.head())
+

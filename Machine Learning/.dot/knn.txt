@@ -1,0 +1,161 @@
+# 1) Import necessary libraries
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.image as img
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import confusion_matrix,classification_report,accuracy_score
+
+# 2) import the train data
+
+df = pd.read_csv("Week7_train.csv")
+
+
+# 3. Check the shape of the data 
+
+print("Shape of the df : " , df.shape)
+
+# 4. Select only 10 % of the data form experiment
+
+df_sample = df.sample(frac=0.1,random_state=42)
+
+# 5. Print shape of selected dataset
+
+print("Shape of sample dataset : " , df_sample.shape)
+
+# 6. Look at the top 5 rows
+
+df_sample.head()
+
+# 7. Find no of unique class labels (one way)
+
+unique_labels = df_sample.iloc[:,0].nunique()
+
+print("No of classes : ", unique_labels)
+
+
+# 7. Find no of unique class labels (another way )
+
+unique_labels = df_sample["label"].nunique()
+
+print("No of classes : ", unique_labels)
+
+
+# 8. Print the no of examples for each class label (one way)
+
+
+df_sample.iloc[:,0].value_counts()   # same as group by count in dbms
+
+
+
+# 8. Print the no of examples for each class label (another way)
+
+
+df_sample["label"].value_counts()   # same as group by count in dbms
+
+
+
+#  9. Prepare x and y
+
+y = df_sample.iloc[:,0]
+x = df_sample.iloc[:,1:]
+
+
+#  another way
+
+# x = df_sample.drop(columns="label")
+# y = df_sample["label"]
+
+
+
+
+
+# Visualize the image of the first 4 in x and print the class label
+
+
+# subplots creates grid of plots with given first two dimension parameters
+# axes gives a 2d array of references two each subplot in grid to plot
+
+fig, axes = plt.subplots(2,3,figsize=(8,8))
+axes = axes.flatten()
+
+#  here x.iloc gives series ds
+#  values converts series to numpy 1d array
+# reshape it to 2d array since image represetion is a 2d plane of pixels
+
+for i in range(5):
+    cur_ax = axes[i]
+    img = x.iloc[i].values.reshape(28,28)
+    cur_ax.imshow(img,cmap="gray")
+    cur_ax.set_title(f"Label : {y.iloc[i]}")
+
+#  delaxes deleted the specifed axes reference
+plt.delaxes(axes[-1]) 
+plt.tight_layout()
+plt.show()
+
+#  11. Split the train dataset into training set(75%) & validation set(25%)
+
+x_train, x_test, y_train, y_test = train_test_split(x,y,test_size=0.25, random_state=42)
+
+# 12. Fit KNN classifies to training dat
+# 13. default parameters n_neighbors=5, metric="minkowski", p = 2
+
+# Note :  using minkowski we can perform both metrics -> manhattan and euclidean
+# to specify which metrics to model p - power parameter is given
+#  p is given only when "minkowski" metric is used
+#  p = 1   -> "manhattan
+#  p = 2  -> "euclidean"
+
+model = KNeighborsClassifier(n_neighbors=5,metric="minkowski",p=2)
+model.fit(x_train,y_train)
+
+# 14. Predic the validation set results 
+
+y_pred = model.predict(x_test)
+
+y_pred[:5]
+
+# 15.  Print the confusion matrix 
+
+print("Confusion matrix : \n" , confusion_matrix(y_test,y_pred))
+
+# 16. Print classitfication report and accuracy
+
+print("Classification report : \n", classification_report(y_test,y_pred))
+print(f"Accuracy score : {accuracy_score(y_test,y_pred):.2f}")
+
+
+# 17. Visulaize the image of the first digits in x_test also print the predicted
+
+plt.figure(figsize=(8,8))
+
+for i in range(5):
+    plt.subplot(2,3,i+1)
+    img = x_test.iloc[i].values.reshape(28,28)
+    plt.imshow(img,cmap="gray")
+    plt.title(f"Predict label : {y_pred[i]}")
+
+plt.tight_layout()
+plt.show()
+
+
+#  Optimize the model using GridSearchCV
+from sklearn.model_selection import GridSearchCV
+
+
+
+param_grid = {
+    'n_neighbors': [3, 5, 7],  # Odd values for n_neighbors
+    'metric': ['euclidean', 'manhattan']
+}
+grid = GridSearchCV(KNeighborsClassifier(), param_grid, cv=5)
+grid.fit(x_train, y_train)
+
+print("Best Parameters (KNN):", grid.best_params_)
+best_model = grid.best_estimator_
+y_pred = best_model.predict(x_test)
+print("Test Accuracy:", accuracy_score(y_test, y_pred))
+print("Classification Report:\n", classification_report(y_test, y_pred))
